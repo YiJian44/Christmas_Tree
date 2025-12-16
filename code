@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ 3D Magic Christmas - 魔法圣诞</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        
+        #threeCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Glassmorphism Video Container */
+        #videoContainer {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 260px;
+            height: 195px;
+            border-radius: 24px;
+            overflow: hidden;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.4),
+                inset 0 0 20px rgba(255, 215, 0, 0.05),
+                0 0 60px rgba(255, 215, 0, 0.1);
+            padding: 8px;
+        }
+        
+        #videoContainer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.1),
+                transparent
+            );
+            animation: shimmer 4s infinite;
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        #webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            border-radius: 16px;
+        }
+        
+        #videoLabel {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            z-index: 2;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        /* Glassmorphism Status */
+        #status {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 18px;
+            z-index: 100;
+            text-align: center;
+            padding: 16px 32px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+        
+        /* Glassmorphism Gesture Hint */
+        #gestureHint {
+            position: fixed;
+            bottom: 250px;
+            right: 30px;
+            width: 260px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 13px;
+            line-height: 1.8;
+            z-index: 100;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        
+        #gestureHint span {
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        /* Neon Text */
+        #neonText {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Arial Black', sans-serif;
+            font-size: 72px;
+            font-weight: 900;
+            color: #fff;
+            text-align: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            text-shadow:
+                0 0 4px #ffffff,
+                0 0 8px #fff5e6,
+                0 0 16px #fff0d6,
+                0 0 28px #ffe6bf;
+            letter-spacing: 8px;
+            animation: none;
+        }
+
+        #neonBackdrop {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 800px;
+            height: 200px;
+            background: radial-gradient(circle at center, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.35) 40%, rgba(0,0,0,0) 70%);
+            filter: blur(12px);
+            border-radius: 24px;
+            z-index: 199;
+            pointer-events: none;
+        }
+        
+        #neonText.show {
+            opacity: 1;
+            animation: neonPulse 2s ease-in-out infinite, neonFloat 4s ease-in-out infinite;
+        }
+        
+        @keyframes neonPulse {
+            0%, 100% {
+                text-shadow:
+                    0 0 4px #ffffff,
+                    0 0 8px #fff5e6,
+                    0 0 16px #fff0d6,
+                    0 0 28px #ffe6bf;
+            }
+            50% {
+                text-shadow:
+                    0 0 2px #ffffff,
+                    0 0 5px #fff5e6,
+                    0 0 10px #fff0d6,
+                    0 0 18px #ffe6bf;
+            }
+        }
+        
+        @keyframes neonFloat {
+            0%, 100% { transform: translate(-50%, -50%) rotateX(5deg) rotateY(-5deg); }
+            50% { transform: translate(-50%, -52%) rotateX(-5deg) rotateY(5deg); }
+        }
+        
+        #neonText .sub {
+            display: block;
+            font-size: 24px;
+            letter-spacing: 12px;
+            margin-top: 20px;
+            color: #ffd700;
+            text-shadow:
+                0 0 5px #ffd700,
+                0 0 10px #ffd700,
+                0 0 20px #ffa500,
+                0 0 40px #ff8800;
+        }
+        
+        /* Loading overlay */
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0a1628 0%, #000 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 1s ease;
+        }
+        
+        #loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255, 215, 0, 0.2);
+            border-top-color: #ffd700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        #loading p {
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 20px;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">
+        <div class="loader"></div>
+        <p>加载魔法世界中...</p>
+    </div>
+    
+    <canvas id="threeCanvas"></canvas>
+    
+    <div id="videoContainer">
+        <video id="webcam" autoplay playsinline muted></video>
+        <div id="videoLabel">✦ Magic Vision ✦</div>
+    </div>
+    
+    <div id="status">🔮 正在初始化魔法系统...</div>
+    
+    <div id="gestureHint">
+        <span>✋ 张开手掌</span> 召唤粒子圣诞树<br>
+        <span>🤏 捏合手指</span> 释放魔法烟花<br>
+        <span>👋 挥动手臂</span> 粒子爆炸特效
+    </div>
+    <div id="neonBackdrop"></div>
+    <div id="neonText">
+        MERRY CHRISTMAS
+        <span class="sub">✦ 圣诞快乐 ✦</span>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    
+    <!-- MediaPipe -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+    
+    <script>
+        // ============ Three.js Setup ============
+        const canvas = document.getElementById('threeCanvas');
+        const video = document.getElementById('webcam');
+        const statusEl = document.getElementById('status');
+        const neonTextEl = document.getElementById('neonText');
+        const loadingEl = document.getElementById('loading');
+        let skipHandTracking = false;
+        
+        let scene, camera, renderer, composer;
+        let leafParticles, lightParticles, trunkParticles, treeGroup, magicParticles, starField, fireworkSystems = [];
+        let handData = null, prevHandData = null;
+        let treeFormed = false, treeFormProgress = 0;
+        let summonProgress = 0, celebrationTriggered = false;
+        
+        const clock = new THREE.Clock();
+        
+        // Scene setup
+        function initThree() {
+            // Scene
+            scene = new THREE.Scene();
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 2, 12);
+            camera.lookAt(0, 2, 0);
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setClearColor(0x000000);
+            
+            // Post-processing with Bloom
+            if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass && THREE.ShaderPass) {
+                composer = new THREE.EffectComposer(renderer);
+                const renderPass = new THREE.RenderPass(scene, camera);
+                composer.addPass(renderPass);
+                
+            const bloomPass = new THREE.UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                0.9,
+                0.35,
+                0.86
+            );
+            composer.addPass(bloomPass);
+            } else {
+                composer = null;
+            }
+            
+            // Create background
+            createBackground();
+            
+            // Create star field
+            createStarField();
+            
+            // Create tree particles (initially invisible)
+            createTreeParticles();
+            
+            // Create magic cursor particles
+            createMagicParticles();
+            
+            // Handle resize
+            window.addEventListener('resize', onWindowResize);
+            
+            // Hide loading
+            setTimeout(() => {
+                loadingEl.classList.add('hidden');
+            }, 1500);
+        }
+        
+        // Midnight blue to black gradient background
+        function createBackground() {
+            const geometry = new THREE.PlaneGeometry(100, 100);
+            const uniforms = {
+                uTime: { value: 0 }
+            };
+            
+            const material = new THREE.ShaderMaterial({
+                uniforms,
+                vertexShader: `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    varying vec2 vUv;
+                    void main() {
+                        vec3 midnight = vec3(0.04, 0.08, 0.16);
+                        vec3 black = vec3(0.0, 0.0, 0.0);
+                        float grad = smoothstep(0.0, 1.0, vUv.y);
+                        float vignette = 1.0 - 0.25 * smoothstep(0.0, 0.8, length(vUv - 0.5));
+                        vec3 color = mix(black, midnight, grad) * vignette;
+                        gl_FragColor = vec4(color, 1.0);
+                    }
+                `,
+                side: THREE.DoubleSide
+            });
+            
+            const bg = new THREE.Mesh(geometry, material);
+            bg.position.z = -20;
+            scene.add(bg);
+        }
+        
+        // Twinkling star field
+        function createStarField() {
+            const geometry = new THREE.BufferGeometry();
+            const count = 3000;
+            const positions = new Float32Array(count * 3);
+            const sizes = new Float32Array(count);
+            const twinkle = new Float32Array(count);
+            
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 80;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 50 + 10;
+                positions[i * 3 + 2] = -10 - Math.random() * 15;
+                sizes[i] = Math.random() * 3 + 1;
+                twinkle[i] = Math.random() * Math.PI * 2;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            geometry.setAttribute('twinkle', new THREE.BufferAttribute(twinkle, 1));
+            
+            const material = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uPixelRatio: { value: renderer.getPixelRatio() }
+                },
+                vertexShader: `
+                    attribute float size;
+                    attribute float twinkle;
+                    uniform float uTime;
+                    uniform float uPixelRatio;
+                    varying float vAlpha;
+                    
+                    void main() {
+                        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                        gl_PointSize = size * uPixelRatio * (300.0 / -mvPosition.z);
+                        gl_Position = projectionMatrix * mvPosition;
+                        vAlpha = 0.3 + 0.7 * (0.5 + 0.5 * sin(uTime * 2.0 + twinkle));
+                    }
+                `,
+                fragmentShader: `
+                    varying float vAlpha;
+                    
+                    void main() {
+                        float d = length(gl_PointCoord - 0.5);
+                        if (d > 0.5) discard;
+                        float alpha = vAlpha * (1.0 - d * 2.0);
+                        gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
+                    }
+                `,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            
+            starField = new THREE.Points(geometry, material);
+            scene.add(starField);
+        }
+        
+        // Tree built by conical spiral particles with layered colors (leaf + lights)
+        function createTreeParticles() {
+            treeGroup = new THREE.Group();
+
+            // Leaf particles (emerald green, normal blending)
+            const leafCount = 10000;
+            const leafGeo = new THREE.BufferGeometry();
+            leafGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(leafCount * 3), 3));
+            leafGeo.setAttribute('phase', new THREE.BufferAttribute(new Float32Array(leafCount).map(()=>Math.random()), 1));
+            leafGeo.setAttribute('size', new THREE.BufferAttribute(new Float32Array(leafCount).map(()=>0.6 + Math.random()*0.6), 1));
+            leafGeo.setAttribute('strand', new THREE.BufferAttribute(new Float32Array(leafCount).map(()=>Math.floor(Math.random()*10)), 1));
+            leafGeo.setAttribute('random', new THREE.BufferAttribute(new Float32Array(leafCount).map(()=>Math.random()*6.28318), 1));
+
+            const leafMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uProgress: { value: 0 },
+                    uPixelRatio: { value: renderer.getPixelRatio() },
+                    uBreathing: { value: 0 },
+                    uHeight: { value: 8.0 },
+                    uRadius: { value: 3.0 },
+                    uTurns: { value: 12.0 },
+                    uTaper: { value: 1.2 },
+                    uFlowSpeed: { value: 0.045 },
+                    uStrands: { value: 10.0 }
+                },
+                vertexShader: `
+                    attribute float phase;
+                    attribute float size;
+                    attribute float strand;
+                    attribute float random;
+                    uniform float uTime, uProgress, uPixelRatio, uBreathing;
+                    uniform float uHeight, uRadius, uTurns, uTaper, uFlowSpeed, uStrands;
+                    varying float vAlpha;
+                    varying float vShade;
+                    void main() {
+                        float t = fract(phase + uTime * uFlowSpeed);
+                        float y = t * uHeight - 2.0;
+                        float r = uRadius * pow(1.0 - t, uTaper);
+                        float ang = (t + strand/uStrands) * 6.28318 * uTurns;
+                        float jitter = (sin(random*3.0)+cos(random*2.0))*0.03;
+                        vec3 pos = vec3(cos(ang) * (r + jitter), y, sin(ang) * (r + jitter));
+                        float breathe = sin(uTime * 1.0 + random) * 0.05 * uBreathing;
+                        float floatY = sin(uTime * 0.6 + random * 2.0) * 0.03 * uBreathing;
+                        pos.x += breathe; pos.y += floatY; pos.z += breathe*0.5;
+                        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                        gl_PointSize = size * uPixelRatio * (240.0 / -mvPosition.z);
+                        gl_Position = projectionMatrix * mvPosition;
+                        vAlpha = uProgress;
+                        vShade = 0.9 + 0.1*sin(random);
+                    }
+                `,
+                fragmentShader: `
+                    varying float vAlpha;
+                    varying float vShade;
+                    void main() {
+                        float d = length(gl_PointCoord - 0.5);
+                        if (d > 0.5) discard;
+                        float core = 1.0 - d*2.0;
+                        float glow = pow(core, 1.0);
+                        vec3 green = vec3(0.00, 0.48, 0.35) * vShade;
+                        gl_FragColor = vec4(green, glow * vAlpha * 0.75);
+                    }
+                `,
+                transparent: true,
+                blending: THREE.NormalBlending,
+                depthWrite: false
+            });
+            leafParticles = new THREE.Points(leafGeo, leafMat);
+            leafParticles.frustumCulled = false;
+            leafGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, 0), 12);
+            treeGroup.add(leafParticles);
+
+            const trunkCount = 1500;
+            const trunkGeo = new THREE.BufferGeometry();
+            trunkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(trunkCount * 3), 3));
+            trunkGeo.setAttribute('phase', new THREE.BufferAttribute(new Float32Array(trunkCount).map(()=>Math.random()), 1));
+            trunkGeo.setAttribute('size', new THREE.BufferAttribute(new Float32Array(trunkCount).map(()=>0.7 + Math.random()*0.5), 1));
+            trunkGeo.setAttribute('random', new THREE.BufferAttribute(new Float32Array(trunkCount).map(()=>Math.random()*6.28318), 1));
+
+            const trunkMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uProgress: { value: 0 },
+                    uPixelRatio: { value: renderer.getPixelRatio() },
+                    uHeight: { value: 8.0 }
+                },
+                vertexShader: `
+                    attribute float phase;
+                    attribute float size;
+                    attribute float random;
+                    uniform float uTime, uProgress, uPixelRatio, uHeight;
+                    varying float vAlpha;
+                    void main() {
+                        float t = phase;
+                        float y = t * uHeight - 2.0;
+                        float rad = 0.15 + 0.05*sin(random*2.0);
+                        vec3 pos = vec3(rad*cos(random), y, rad*sin(random));
+                        float wob = 0.02*sin(uTime*1.5 + random);
+                        pos.x += wob; pos.z += wob*0.5;
+                        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                        gl_PointSize = size * uPixelRatio * (220.0 / -mvPosition.z);
+                        gl_Position = projectionMatrix * mvPosition;
+                        vAlpha = uProgress;
+                    }
+                `,
+                fragmentShader: `
+                    varying float vAlpha;
+                    void main() {
+                        float d = length(gl_PointCoord - 0.5);
+                        if (d > 0.5) discard;
+                        float core = 1.0 - d*2.0;
+                        float glow = pow(core, 1.0);
+                        vec3 bark = vec3(0.22, 0.12, 0.05);
+                        gl_FragColor = vec4(bark, glow * vAlpha * 0.9);
+                    }
+                `,
+                transparent: true,
+                blending: THREE.NormalBlending,
+                depthWrite: false
+            });
+            trunkParticles = new THREE.Points(trunkGeo, trunkMat);
+            trunkParticles.frustumCulled = false;
+            trunkGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, 0), 12);
+            treeGroup.add(trunkParticles);
+
+            // Light particles (gold/red, additive blending)
+            const lightCount = 1800;
+            const lightGeo = new THREE.BufferGeometry();
+            lightGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lightCount * 3), 3));
+            lightGeo.setAttribute('phase', new THREE.BufferAttribute(new Float32Array(lightCount).map(()=>Math.random()), 1));
+            lightGeo.setAttribute('size', new THREE.BufferAttribute(new Float32Array(lightCount).map(()=>0.9 + Math.random()*0.7), 1));
+            lightGeo.setAttribute('strand', new THREE.BufferAttribute(new Float32Array(lightCount).map(()=>Math.floor(Math.random()*12)), 1));
+            lightGeo.setAttribute('random', new THREE.BufferAttribute(new Float32Array(lightCount).map(()=>Math.random()*6.28318), 1));
+            lightGeo.setAttribute('type', new THREE.BufferAttribute(new Float32Array(lightCount).map(()=>Math.random()<0.65?1.0:2.0),1)); // 1 gold, 2 red
+
+            const lightMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uProgress: { value: 0 },
+                    uPixelRatio: { value: renderer.getPixelRatio() },
+                    uBreathing: { value: 0 },
+                    uHeight: { value: 8.0 },
+                    uRadius: { value: 3.0 },
+                    uTurns: { value: 12.0 },
+                    uTaper: { value: 1.2 },
+                    uFlowSpeed: { value: 0.06 },
+                    uStrands: { value: 12.0 }
+                },
+                vertexShader: `
+                    attribute float phase, size, strand, random, type;
+                    uniform float uTime, uProgress, uPixelRatio, uBreathing;
+                    uniform float uHeight, uRadius, uTurns, uTaper, uFlowSpeed, uStrands;
+                    varying vec3 vColor;
+                    varying float vAlpha;
+                    void main() {
+                        float t = fract(phase + uTime * uFlowSpeed);
+                        float y = t * uHeight - 2.0;
+                        float r = uRadius * pow(1.0 - t, uTaper) * 1.02;
+                        float ang = (t + strand/uStrands) * 6.28318 * uTurns;
+                        float jitter = (sin(random*4.0))*0.035;
+                        vec3 pos = vec3(cos(ang) * (r + jitter), y, sin(ang) * (r + jitter));
+                        float breathe = sin(uTime * 1.3 + random) * 0.06 * uBreathing;
+                        float floatY = sin(uTime * 0.7 + random * 2.0) * 0.035 * uBreathing;
+                        pos.x += breathe; pos.y += floatY; pos.z += breathe*0.5;
+                        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                        gl_PointSize = size * uPixelRatio * (250.0 / -mvPosition.z);
+                        gl_Position = projectionMatrix * mvPosition;
+                        vAlpha = uProgress;
+                        vColor = (type>1.5) ? vec3(0.95,0.14,0.14) : vec3(1.0,0.78,0.22);
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vColor;
+                    varying float vAlpha;
+                    void main() {
+                        float d = length(gl_PointCoord - 0.5);
+                        if (d > 0.5) discard;
+                        float core = 1.0 - d * 2.0;
+                        float glow = pow(core, 1.4);
+                        vec3 finalColor = vColor * (1.0 + 0.8*glow);
+                        gl_FragColor = vec4(finalColor, glow * vAlpha);
+                    }
+                `,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            lightParticles = new THREE.Points(lightGeo, lightMat);
+            lightParticles.frustumCulled = false;
+            lightGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, 0), 12);
+            treeGroup.add(lightParticles);
+
+            scene.add(treeGroup);
+        }
+        
+        // Magic cursor particles
+        function createMagicParticles() {
+            const geometry = new THREE.BufferGeometry();
+            const count = 200;
+            const positions = new Float32Array(count * 3);
+            const velocities = new Float32Array(count * 3);
+            const lifetimes = new Float32Array(count);
+            const sizes = new Float32Array(count);
+            
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = 0;
+                positions[i * 3 + 1] = -100;
+                positions[i * 3 + 2] = 0;
+                lifetimes[i] = 0;
+                sizes[i] = 2 + Math.random() * 3;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 3));
+            geometry.setAttribute('lifetime', new THREE.BufferAttribute(lifetimes, 1));
+            geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            
+            const material = new THREE.ShaderMaterial({
+                uniforms: {
+                    uPixelRatio: { value: renderer.getPixelRatio() }
+                },
+                vertexShader: `
+                    attribute float lifetime;
+                    attribute float size;
+                    uniform float uPixelRatio;
+                    varying float vLifetime;
+                    
+                    void main() {
+                        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                        gl_PointSize = size * lifetime * uPixelRatio * (200.0 / -mvPosition.z);
+                        gl_Position = projectionMatrix * mvPosition;
+                        vLifetime = lifetime;
+                    }
+                `,
+                fragmentShader: `
+                    varying float vLifetime;
+                    
+                    void main() {
+                        float d = length(gl_PointCoord - 0.5);
+                        if (d > 0.5) discard;
+                        
+                        float glow = 1.0 - d * 2.0;
+                        vec3 gold = vec3(1.0, 0.85, 0.3);
+                        gl_FragColor = vec4(gold, glow * vLifetime);
+                    }
+                `,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            
+            magicParticles = new THREE.Points(geometry, material);
+            scene.add(magicParticles);
+        }
+        
+        // Firework system
+        class FireworkSystem {
+            constructor(x, y, z) {
+                this.particles = [];
+                const count = 150;
+                const geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(count * 3);
+                const velocities = [];
+                const colors = new Float32Array(count * 3);
+                const sizes = new Float32Array(count);
+                
+                const hue = Math.random();
+                
+                for (let i = 0; i < count; i++) {
+                    positions[i * 3] = x;
+                    positions[i * 3 + 1] = y;
+                    positions[i * 3 + 2] = z;
+                    
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.random() * Math.PI;
+                    const speed = 2 + Math.random() * 4;
+                    
+                    velocities.push({
+                        x: Math.sin(phi) * Math.cos(theta) * speed,
+                        y: Math.sin(phi) * Math.sin(theta) * speed,
+                        z: Math.cos(phi) * speed
+                    });
+                    
+                    const color = new THREE.Color().setHSL(hue + Math.random() * 0.2, 1, 0.6);
+                    colors[i * 3] = color.r;
+                    colors[i * 3 + 1] = color.g;
+                    colors[i * 3 + 2] = color.b;
+                    
+                    sizes[i] = 3 + Math.random() * 4;
+                }
+                
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+                
+                const material = new THREE.ShaderMaterial({
+                    uniforms: {
+                        uOpacity: { value: 1 },
+                        uPixelRatio: { value: renderer.getPixelRatio() }
+                    },
+                    vertexShader: `
+                        attribute vec3 color;
+                        attribute float size;
+                        uniform float uOpacity;
+                        uniform float uPixelRatio;
+                        varying vec3 vColor;
+                        varying float vOpacity;
+                        
+                        void main() {
+                            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                            gl_PointSize = size * uPixelRatio * (200.0 / -mvPosition.z);
+                            gl_Position = projectionMatrix * mvPosition;
+                            vColor = color;
+                            vOpacity = uOpacity;
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec3 vColor;
+                        varying float vOpacity;
+                        
+                        void main() {
+                            float d = length(gl_PointCoord - 0.5);
+                            if (d > 0.5) discard;
+                            float glow = pow(1.0 - d * 2.0, 1.5);
+                            gl_FragColor = vec4(vColor * 1.5, glow * vOpacity);
+                        }
+                    `,
+                    transparent: true,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                
+                this.mesh = new THREE.Points(geometry, material);
+                this.velocities = velocities;
+                this.life = 1;
+                this.gravity = -0.08;
+                
+                scene.add(this.mesh);
+            }
+            
+            update() {
+                const positions = this.mesh.geometry.attributes.position.array;
+                
+                for (let i = 0; i < this.velocities.length; i++) {
+                    positions[i * 3] += this.velocities[i].x * 0.1;
+                    positions[i * 3 + 1] += this.velocities[i].y * 0.1;
+                    positions[i * 3 + 2] += this.velocities[i].z * 0.1;
+                    
+                    this.velocities[i].y += this.gravity * 0.1;
+                    this.velocities[i].x *= 0.98;
+                    this.velocities[i].z *= 0.98;
+                }
+                
+                this.mesh.geometry.attributes.position.needsUpdate = true;
+                this.life -= 0.015;
+                this.mesh.material.uniforms.uOpacity.value = this.life;
+            }
+            
+            isDead() {
+                return this.life <= 0;
+            }
+            
+            dispose() {
+                scene.remove(this.mesh);
+                this.mesh.geometry.dispose();
+                this.mesh.material.dispose();
+            }
+        }
+        
+        // Spawn magic trail particle
+        let particleIndex = 0;
+        function spawnMagicParticle(x, y, z) {
+            const positions = magicParticles.geometry.attributes.position.array;
+            const velocities = magicParticles.geometry.attributes.velocity.array;
+            const lifetimes = magicParticles.geometry.attributes.lifetime.array;
+            
+            const i = particleIndex % (positions.length / 3);
+            positions[i * 3] = x;
+            positions[i * 3 + 1] = y;
+            positions[i * 3 + 2] = z;
+            
+            velocities[i * 3] = (Math.random() - 0.5) * 0.2;
+            velocities[i * 3 + 1] = Math.random() * 0.1 + 0.05;
+            velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.2;
+            
+            lifetimes[i] = 1;
+            
+            particleIndex++;
+            
+            magicParticles.geometry.attributes.position.needsUpdate = true;
+            magicParticles.geometry.attributes.lifetime.needsUpdate = true;
+        }
+        
+        // Update magic particles
+        function updateMagicParticles() {
+            const positions = magicParticles.geometry.attributes.position.array;
+            const velocities = magicParticles.geometry.attributes.velocity.array;
+            const lifetimes = magicParticles.geometry.attributes.lifetime.array;
+            
+            for (let i = 0; i < lifetimes.length; i++) {
+                if (lifetimes[i] > 0) {
+                    positions[i * 3] += velocities[i * 3];
+                    positions[i * 3 + 1] += velocities[i * 3 + 1];
+                    positions[i * 3 + 2] += velocities[i * 3 + 2];
+                    lifetimes[i] -= 0.02;
+                }
+            }
+            
+            magicParticles.geometry.attributes.position.needsUpdate = true;
+            magicParticles.geometry.attributes.lifetime.needsUpdate = true;
+        }
+        
+        // Convert screen coords to 3D world position
+        function screenTo3D(screenX, screenY) {
+            const x = (screenX / window.innerWidth) * 2 - 1;
+            const y = -(screenY / window.innerHeight) * 2 + 1;
+            
+            const vector = new THREE.Vector3(x, y, 0.5);
+            vector.unproject(camera);
+            const dir = vector.sub(camera.position).normalize();
+            const distance = -camera.position.z / dir.z * 0.8;
+            const pos = camera.position.clone().add(dir.multiplyScalar(distance));
+            
+            return pos;
+        }
+        
+        // Gesture detection
+        function detectGestures(landmarks) {
+            if (!landmarks) return { palmOpen: false, pinch: false, swipe: false, indexTip: null };
+            
+            const wrist = landmarks[0];
+            const thumbTip = landmarks[4];
+            const indexTip = landmarks[8];
+            const middleTip = landmarks[12];
+            const ringTip = landmarks[16];
+            const pinkyTip = landmarks[20];
+            
+            const indexMcp = landmarks[5];
+            const middleMcp = landmarks[9];
+            const ringMcp = landmarks[13];
+            const pinkyMcp = landmarks[17];
+            
+            // Finger extended check
+            const fingerExtended = (tip, mcp) => tip.y < mcp.y - 0.05;
+            
+            const indexExtended = fingerExtended(indexTip, indexMcp);
+            const middleExtended = fingerExtended(middleTip, middleMcp);
+            const ringExtended = fingerExtended(ringTip, ringMcp);
+            const pinkyExtended = fingerExtended(pinkyTip, pinkyMcp);
+            const thumbExtended = Math.abs(thumbTip.x - wrist.x) > 0.1;
+            
+            const palmOpen = indexExtended && middleExtended && ringExtended && pinkyExtended && thumbExtended;
+            
+            // Pinch detection
+            const pinchDist = Math.sqrt(
+                Math.pow(thumbTip.x - indexTip.x, 2) + 
+                Math.pow(thumbTip.y - indexTip.y, 2)
+            );
+            const pinch = pinchDist < 0.08;
+            
+            // Swipe detection
+            let swipe = false;
+            if (prevHandData) {
+                const prevWrist = prevHandData[0];
+                const movement = Math.sqrt(
+                    Math.pow(wrist.x - prevWrist.x, 2) + 
+                    Math.pow(wrist.y - prevWrist.y, 2)
+                );
+                swipe = movement > 0.08;
+            }
+            
+            // Convert index tip to screen coordinates (mirrored)
+            const screenX = (1 - indexTip.x) * window.innerWidth;
+            const screenY = indexTip.y * window.innerHeight;
+            
+            return { palmOpen, pinch, swipe, indexTip: { x: screenX, y: screenY } };
+        }
+        
+        // Handle window resize
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const time = clock.getElapsedTime();
+            
+            // Update star field
+            if (starField) {
+                starField.material.uniforms.uTime.value = time;
+            }
+            
+            // Gesture processing
+            const gestures = detectGestures(handData);
+            
+            // Palm open - summon tree
+            if (!treeFormed) {
+                if (gestures.palmOpen) {
+                    summonProgress = Math.min(1, summonProgress + 0.008);
+                    statusEl.textContent = `🌟 魔法凝聚中... ${Math.floor(summonProgress * 100)}%`;
+                    
+                    // Spawn particles from hand position
+                    if (gestures.indexTip) {
+                        const pos = screenTo3D(gestures.indexTip.x, gestures.indexTip.y);
+                        for (let i = 0; i < 3; i++) {
+                            spawnMagicParticle(
+                                pos.x + (Math.random() - 0.5) * 0.5,
+                                pos.y + (Math.random() - 0.5) * 0.5,
+                                pos.z
+                            );
+                        }
+                    }
+                    
+                    if (summonProgress >= 1 && treeFormProgress === 0) {
+                        treeFormed = true;
+                    }
+                } else {
+                    if (skipHandTracking) {
+                        summonProgress = Math.min(1, summonProgress + 0.01);
+                        statusEl.textContent = `🌟 自动召唤中... ${Math.floor(summonProgress * 100)}%`;
+                        if (summonProgress >= 1 && treeFormProgress === 0) {
+                            treeFormed = true;
+                        }
+                    } else {
+                        summonProgress = Math.max(0, summonProgress - 0.01);
+                        statusEl.textContent = handData ? '✋ 张开手掌召唤圣诞树！' : '👋 请将手放在摄像头前...';
+                    }
+                }
+            }
+            
+            // Tree formation animation
+            if (treeFormed && treeFormProgress < 1) {
+                treeFormProgress = Math.min(1, treeFormProgress + 0.006);
+                statusEl.textContent = `🎄 圣诞树生成中... ${Math.floor(treeFormProgress * 100)}%`;
+                
+                if (treeFormProgress >= 1) {
+                    statusEl.textContent = '✨ 捏合或挥手释放烟花魔法！';
+                }
+            }
+            
+            // Update tree particles
+            if (leafParticles && lightParticles) {
+                leafParticles.material.uniforms.uTime.value = time;
+                leafParticles.material.uniforms.uProgress.value = treeFormProgress;
+                leafParticles.material.uniforms.uBreathing.value = treeFormProgress;
+                lightParticles.material.uniforms.uTime.value = time;
+                lightParticles.material.uniforms.uProgress.value = treeFormProgress;
+                lightParticles.material.uniforms.uBreathing.value = treeFormProgress;
+                if (treeGroup) treeGroup.rotation.y = Math.sin(time * 0.2) * 0.1;
+            }
+            if (trunkParticles) {
+                trunkParticles.material.uniforms.uTime.value = time;
+                trunkParticles.material.uniforms.uProgress.value = treeFormProgress;
+            }
+            
+            // Magic trail from finger
+            if (gestures.indexTip && treeFormed) {
+                const pos = screenTo3D(gestures.indexTip.x, gestures.indexTip.y);
+                spawnMagicParticle(pos.x, pos.y, pos.z);
+            }
+            
+            // Pinch or swipe - fireworks
+            if (treeFormProgress >= 1 && (gestures.pinch || gestures.swipe)) {
+                let fx, fy, fz;
+                if (gestures.indexTip) {
+                    const pos = screenTo3D(gestures.indexTip.x, gestures.indexTip.y);
+                    fx = pos.x + (Math.random() - 0.5) * 4;
+                    fy = pos.y + Math.random() * 3;
+                    fz = pos.z;
+                } else {
+                    fx = (Math.random() - 0.5) * 10;
+                    fy = Math.random() * 6 + 2;
+                    fz = 0;
+                }
+                
+                fireworkSystems.push(new FireworkSystem(fx, fy, fz));
+                
+                if (!celebrationTriggered) {
+                    celebrationTriggered = true;
+                    neonTextEl.classList.add('show');
+                    
+                    // Launch celebration fireworks
+                    for (let i = 0; i < 8; i++) {
+                        setTimeout(() => {
+                            fireworkSystems.push(new FireworkSystem(
+                                (Math.random() - 0.5) * 12,
+                                Math.random() * 5 + 3,
+                                (Math.random() - 0.5) * 4
+                            ));
+                        }, i * 400);
+                    }
+                }
+            }
+            
+            // Update magic particles
+            updateMagicParticles();
+            
+            // Update fireworks
+            fireworkSystems.forEach(fw => fw.update());
+            fireworkSystems = fireworkSystems.filter(fw => {
+                if (fw.isDead()) {
+                    fw.dispose();
+                    return false;
+                }
+                return true;
+            });
+            
+            // Subtle camera movement
+            camera.position.x = Math.sin(time * 0.3) * 0.5;
+            camera.position.y = 2 + Math.sin(time * 0.2) * 0.3;
+            camera.lookAt(0, 2, 0);
+            
+            prevHandData = handData;
+            
+            // Render
+            if (composer) {
+                composer.render();
+            } else {
+                renderer.render(scene, camera);
+            }
+        }
+        
+        // MediaPipe initialization
+        async function initHandTracking() {
+            statusEl.textContent = '🔮 正在初始化魔法系统...';
+            if (typeof Hands === 'undefined') {
+                skipHandTracking = true;
+                statusEl.textContent = '⚠️ 手势库加载失败，自动召唤圣诞树';
+                return;
+            }
+            
+            try {
+                const hands = new Hands({
+                    locateFile: (file) => {
+                        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`;
+                    }
+                });
+
+                hands.setOptions({
+                    maxNumHands: 1,
+                    modelComplexity: 1,
+                    minDetectionConfidence: 0.7,
+                    minTrackingConfidence: 0.5
+                });
+
+                hands.onResults((results) => {
+                    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                        handData = results.multiHandLandmarks[0];
+                    } else {
+                        handData = null;
+                    }
+                });
+
+                statusEl.textContent = '📷 请求摄像头权限...';
+                
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480, facingMode: 'user' } 
+                });
+                
+                video.srcObject = stream;
+                await new Promise(resolve => {
+                    video.onloadedmetadata = () => {
+                        video.play().then(resolve);
+                    };
+                });
+                
+                statusEl.textContent = '🔄 加载手势识别...';
+
+                if (typeof Camera !== 'undefined') {
+                    const camera = new Camera(video, {
+                        onFrame: async () => {
+                            await hands.send({ image: video });
+                        },
+                        width: 640,
+                        height: 480
+                    });
+                    await camera.start();
+                } else {
+                    async function processFrame() {
+                        if (video.readyState >= 2) {
+                            await hands.send({ image: video });
+                        }
+                        requestAnimationFrame(processFrame);
+                    }
+                    processFrame();
+                }
+                
+                statusEl.textContent = '✋ 张开手掌召唤圣诞树！';
+                
+            } catch (error) {
+                console.error('Error:', error);
+                statusEl.textContent = '❌ ' + (error.name === 'NotAllowedError' ? 
+                    '请允许摄像头访问' : '初始化失败: ' + error.message);
+            }
+        }
+        
+        function waitForLibraries() {
+            if (typeof THREE !== 'undefined') {
+                initThree();
+                animate();
+                initHandTracking();
+            } else {
+                setTimeout(waitForLibraries, 100);
+            }
+        }
+        
+        // Initialize
+        waitForLibraries();
+        
+        // Double click to reset
+        document.addEventListener('dblclick', () => {
+            treeFormed = false;
+            treeFormProgress = 0;
+            summonProgress = 0;
+            celebrationTriggered = false;
+            neonTextEl.classList.remove('show');
+            
+            fireworkSystems.forEach(fw => fw.dispose());
+            fireworkSystems = [];
+            
+            statusEl.textContent = '✋ 张开手掌召唤圣诞树！';
+            if (treeGroup) {
+                scene.remove(treeGroup);
+                treeGroup = null;
+                leafParticles = null;
+                lightParticles = null;
+                trunkParticles = null;
+                createTreeParticles();
+            }
+        });
+    </script>
+</body>
+</html>
